@@ -1,98 +1,263 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import { FontAwesome5, Ionicons, MaterialIcons } from "@expo/vector-icons";
+import { router } from "expo-router";
+import React, { useEffect, useRef, useState } from "react";
+import {
+  Dimensions,
+  FlatList,
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+type productsType = {
+  id: number;
+  image: string;
+  price: number;
+  category: string;
+  description: string;
+};
 
-export default function HomeScreen() {
+const bannerData = [
+  { id: "1", image: require("../../assets/images/iklan shoopee.png") },
+  { id: "2", image: require("../../assets/images/shopejaki.png") },
+  { id: "3", image: require("../../assets/images/shopee3.png") },
+  { id: "4", image: require("../../assets/images/iklanshoopee2.png") },
+];
+
+const menuData = [
+  {
+    title: "Gratis Ongkir",
+    icon: <MaterialIcons name="local-shipping" size={22} color="#ee4d2d" />,
+  },
+  {
+    title: "Flash Sale",
+    icon: <Ionicons name="flash" size={22} color="#ee4d2d" />,
+  },
+  {
+    title: "ShopeeFood",
+    icon: <Ionicons name="fast-food" size={22} color="#ee4d2d" />,
+  },
+  {
+    title: "Shopee Mall",
+    icon: <FontAwesome5 name="store" size={20} color="#ee4d2d" />,
+  },
+  {
+    title: "Pulsa",
+    icon: <MaterialIcons name="phone-android" size={22} color="#ee4d2d" />,
+  },
+  {
+    title: "Elektronik",
+    icon: <MaterialIcons name="devices" size={22} color="#ee4d2d" />,
+  },
+  {
+    title: "Fashion",
+    icon: <Ionicons name="shirt" size={22} color="#ee4d2d" />,
+  },
+  {
+    title: "Voucher",
+    icon: <Ionicons name="ticket" size={22} color="#ee4d2d" />,
+  },
+];
+
+export default function Index() {
+  const [allData, setAllData] = useState<productsType[]>([]);
+  const [data, setData] = useState<productsType[]>([]);
+  const [search, setSearch] = useState("");
+  const [activeIndex, setActiveIndex] = useState(0);
+
+  const bannerRef = useRef<FlatList>(null);
+  const { width } = Dimensions.get("window");
+
+  // FETCH PRODUCT
+  useEffect(() => {
+    fetch("https://fakestoreapi.com/products")
+      .then((res) => res.json())
+      .then((res) => {
+        setAllData(res);
+        setData(res);
+      });
+  }, []);
+
+  // SEARCH
+  const handleSearch = (text: string) => {
+    setSearch(text);
+
+    if (text === "") {
+      setData(allData);
+      return;
+    }
+
+    const filtered = allData.filter((item) =>
+      item.description.toLowerCase().includes(text.toLowerCase()),
+    );
+
+    setData(filtered);
+  };
+
+  // AUTO SLIDE BANNER
+  useEffect(() => {
+    const interval = setInterval(() => {
+      let next = activeIndex + 1;
+      if (next >= bannerData.length) next = 0;
+
+      bannerRef.current?.scrollToIndex({ index: next, animated: true });
+      setActiveIndex(next);
+    }, 3000);
+
+    return () => clearInterval(interval);
+  }, [activeIndex]);
+
+  const renderProduct = ({ item }: { item: productsType }) => (
+    <Pressable
+      style={styles.card}
+      onPress={() =>
+        router.push({
+          pathname: "/Detailproduct",
+          params: { product: JSON.stringify(item) },
+        })
+      }
+    >
+      <Image source={{ uri: item.image }} style={styles.productImage} />
+
+      <Text numberOfLines={2} style={styles.desc}>
+        {item.description}
+      </Text>
+
+      <View style={styles.bottomRow}>
+        <Text style={styles.price}>Rp {item.price * 15000}</Text>
+
+        <TouchableOpacity style={styles.cartBtn}>
+          <Ionicons name="cart" size={16} color="#fff" />
+        </TouchableOpacity>
+      </View>
+    </Pressable>
+  );
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#f5f5f5" }}>
+      <ScrollView showsVerticalScrollIndicator={false}>
+        {/* HEADER */}
+        <View style={styles.header}>
+          <View style={styles.searchRow}>
+            <TextInput
+              placeholder="Cari di Shopee"
+              placeholderTextColor="#9ca3af"
+              style={styles.search}
+              value={search}
+              onChangeText={handleSearch}
             />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+            <Ionicons
+              name="chatbubble-ellipses-outline"
+              size={24}
+              color="#fff"
+            />
+            <Ionicons name="cart-outline" size={24} color="#fff" />
+          </View>
+        </View>
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+        {/* MENU */}
+        <View style={styles.menuContainer}>
+          {menuData.map((item) => (
+            <View key={item.title} style={styles.menuItem}>
+              <View style={styles.menuIcon}>{item.icon}</View>
+              <Text style={styles.menuText}>{item.title}</Text>
+            </View>
+          ))}
+        </View>
+
+        {/* BANNER */}
+        <FlatList
+          ref={bannerRef}
+          data={bannerData}
+          horizontal
+          pagingEnabled
+          showsHorizontalScrollIndicator={false}
+          keyExtractor={(item) => item.id}
+          renderItem={({ item }) => (
+            <Image source={item.image} style={[styles.banner, { width }]} />
+          )}
+        />
+
+        {/* PRODUCT */}
+        <FlatList
+          data={data}
+          keyExtractor={(item) => item.id.toString()}
+          renderItem={renderProduct}
+          numColumns={2}
+          scrollEnabled={false}
+          columnWrapperStyle={{ gap: 12 }}
+          contentContainerStyle={{ padding: 12 }}
+        />
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+  header: { backgroundColor: "#ee4d2d", padding: 14 },
+  searchRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  search: {
+    flex: 1,
+    backgroundColor: "#fff",
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    height: 40,
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
+
+  banner: {
+    height: 200,
+    resizeMode: "cover",
+    marginVertical: 10,
+    borderRadius: 20,
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+
+  menuContainer: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    backgroundColor: "#fff",
+    paddingVertical: 16,
+  },
+  menuItem: { width: "25%", alignItems: "center", marginBottom: 16 },
+  menuIcon: {
+    width: 46,
+    height: 46,
+    borderRadius: 14,
+    backgroundColor: "#fff",
+    justifyContent: "center",
+    alignItems: "center",
+    marginBottom: 6,
+    elevation: 2,
+  },
+  menuText: { fontSize: 11, color: "#374151" },
+
+  card: {
+    flex: 1,
+    backgroundColor: "#fff",
+    borderRadius: 12,
+    padding: 10,
+    marginBottom: 12,
+    elevation: 3,
+  },
+  productImage: { width: "100%", height: 120, resizeMode: "contain" },
+  desc: { fontSize: 12, color: "#111827", marginVertical: 6 },
+  bottomRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  price: { fontSize: 13, fontWeight: "700", color: "#ee4d2d" },
+  cartBtn: {
+    backgroundColor: "#ee4d2d",
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    justifyContent: "center",
+    alignItems: "center",
   },
 });
